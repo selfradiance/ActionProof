@@ -1,0 +1,9 @@
+{
+  "actor": "ops-bot",
+  "tool": "send_email",
+  "to": ["alice@example.com"],
+  "subject": "Marketing blast",
+  "body": "This should be denied because the purpose is outside the allowlist.",
+  "hasAttachments": false,
+  "purpose": "marketing_campaign"
+}

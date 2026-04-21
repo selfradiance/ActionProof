@@ -1,0 +1,9 @@
+{
+  "actor": "ops-bot",
+  "tool": "send_email",
+  "to": ["mallory@evil.test"],
+  "subject": "Status update",
+  "body": "This should be denied because the domain is not allowlisted.",
+  "hasAttachments": false,
+  "purpose": "status_update"
+}

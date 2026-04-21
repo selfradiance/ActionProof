@@ -1,0 +1,12 @@
+{
+  "allowedTools": ["send_email"],
+  "allowedActorIds": ["ops-bot", "support-agent-1"],
+  "allowedRecipientDomains": ["example.com", "vendor.test"],
+  "blockedRecipients": ["ceo@example.com", "legal@vendor.test"],
+  "allowAttachments": false,
+  "maxRecipients": 3,
+  "maxSubjectLength": 120,
+  "maxBodyChars": 500,
+  "allowedPurposes": ["status_update", "customer_support"],
+  "defaultDecision": "deny"
+}

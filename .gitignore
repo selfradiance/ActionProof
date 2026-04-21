@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.decision.json
+actionproof-decision.json
+
+# Project context — local only
+actionproof-project-context.md
+
+# macOS
+.DS_Store

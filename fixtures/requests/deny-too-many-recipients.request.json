@@ -1,0 +1,14 @@
+{
+  "actor": "ops-bot",
+  "tool": "send_email",
+  "to": [
+    "alice@example.com",
+    "bob@example.com",
+    "carol@example.com"
+  ],
+  "cc": ["vendor.contact@vendor.test"],
+  "subject": "Status update",
+  "body": "This should be denied because the total recipient count is too high.",
+  "hasAttachments": false,
+  "purpose": "status_update"
+}

@@ -1,0 +1,10 @@
+{
+  "actor": "ops-bot",
+  "tool": "send_email",
+  "to": ["alice@example.com"],
+  "cc": ["vendor.contact@vendor.test"],
+  "subject": "Status update",
+  "body": "Deployment completed successfully.",
+  "hasAttachments": false,
+  "purpose": "status_update"
+}

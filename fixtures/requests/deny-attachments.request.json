@@ -1,0 +1,9 @@
+{
+  "actor": "ops-bot",
+  "tool": "send_email",
+  "to": ["alice@example.com"],
+  "subject": "Customer file attached",
+  "body": "Sharing the requested file as an attachment.",
+  "hasAttachments": true,
+  "purpose": "customer_support"
+}

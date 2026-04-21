@@ -1,0 +1,9 @@
+{
+  "actor": "ops-bot",
+  "tool": "send_email",
+  "to": ["ceo@example.com"],
+  "subject": "Status update",
+  "body": "This should be denied because the recipient is blocked.",
+  "hasAttachments": false,
+  "purpose": "status_update"
+}
