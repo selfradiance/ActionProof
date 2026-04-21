@@ -1,12 +1,22 @@
 # ActionProof
 
-ActionProof is a narrow local TypeScript CLI that decides `allow` or `deny` before a credentialed, side-effecting tool request would execute.
+ActionProof is a narrow local TypeScript CLI that proves whether a credentialed `send_email` request should be allowed before execution.
+
+Given a request JSON file and a policy JSON file, it decides `allow` or `deny` locally in a fixed rule order and returns the exact decisive rule, reason, and a machine-readable decision artifact. There is no LLM in the critical path and no network calls in product behavior.
+
+## What ActionProof Proves
+
+ActionProof is a pre-execution governance gate, not an execution verifier. Its claim is intentionally small and honest: before a credentialed `send_email` request would run, explicit machine-readable policy can deterministically decide whether that request is permitted.
+
+It does **not** prove that the tool executed, that the side effect happened, or that a broader agent system is secure.
+
+## Current Proof Surface
 
 `v0.1.0` locks the proof surface to one tool only:
 
 - `send_email`
 
-The claim is intentionally small and honest: a `send_email` request can be evaluated locally, deterministically, and before execution by explicit machine-readable policy rules.
+That narrow surface is intentional. ActionProof is not a general policy engine, broad DLP layer, policy orchestration layer, or full agent framework. This repo currently demonstrates deterministic pre-execution policy evaluation for one credentialed tool request type.
 
 ## What It Does
 
@@ -28,12 +38,14 @@ It then:
 
 `v0.1.0` does **not** do any of the following:
 
-- send real email
+- execute the tool or send real email
+- verify what happened after execution
 - call external APIs
 - talk to Gmail
 - use MCP
 - integrate with AgentGate
 - put an LLM in the critical path
+- claim to "secure all agents"
 - provide sandboxing
 - act as DLP
 - orchestrate broad policy across many tools
