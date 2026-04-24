@@ -121,3 +121,7 @@ If `--output` is omitted, ActionProof writes `./actionproof-decision.json`.
 ## Fixtures
 
 Sample request and policy files live in `fixtures/`.
+
+## License
+
+MIT

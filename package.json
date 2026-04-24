@@ -24,7 +24,7 @@
     "send-email"
   ],
   "author": "",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/selfradiance/ActionProof/issues"
