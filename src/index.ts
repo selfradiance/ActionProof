@@ -8,4 +8,11 @@ export type {
   RuleValue
 } from "./evaluator";
 export { policySchema, requestSchema } from "./schemas";
-export type { SendEmailPolicy, SendEmailRequest } from "./schemas";
+export type {
+  ActionProofPolicy,
+  ActionProofRequest,
+  FormSubmitPolicy,
+  FormSubmitRequest,
+  SendEmailPolicy,
+  SendEmailRequest
+} from "./schemas";

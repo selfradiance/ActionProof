@@ -1,16 +1,38 @@
 # ActionProof
 
-ActionProof is a narrow local TypeScript CLI that decides `allow` or `deny` before a credentialed, side-effecting tool request would execute.
+ActionProof is a narrow local TypeScript CLI that returns a deterministic `allow` or `deny` decision before a credentialed, side-effecting request would execute.
 
-`v0.1.0` locks the proof surface to one tool only:
+## What It Does Not Do
 
-- `send_email`
+`v0.2.0` does **not** do any of the following:
 
-The claim is intentionally small and honest: a `send_email` request can be evaluated locally, deterministically, and before execution by explicit machine-readable policy rules.
+- control a real browser
+- intercept live browser activity
+- enforce the decision against a runtime
+- verify approver identity
+- verify signatures
+- send real email
+- submit real forms
+- call external APIs
+- use MCP
+- integrate with AgentGate
+- put an LLM in the critical path
+- provide sandboxing
+- act as DLP
+- make broad browser security claims
 
 ## What It Does
 
-ActionProof reads:
+`v0.2.0` has two proof surfaces:
+
+- `send_email`
+- `form_submit`
+
+Given a JSON description of a proposed `send_email` or `form_submit` request and a JSON policy, ActionProof returns a deterministic allow/deny decision and a rule trace, locally, with no network calls and no LLM. It does not execute the request, intercept browser activity, or enforce the decision against any agent runtime.
+
+ActionProof evaluates a proposed form submission request before execution. It evaluates the JSON intent description, not the actual browser action.
+
+The CLI reads:
 
 1. a request JSON file
 2. a policy JSON file
@@ -24,21 +46,11 @@ It then:
 - prints readable terminal output
 - writes a machine-readable JSON decision artifact
 
-## What It Does Not Do
+Future tool classes require fresh scope review before they are added.
 
-`v0.1.0` does **not** do any of the following:
+## Request Shapes
 
-- send real email
-- call external APIs
-- talk to Gmail
-- use MCP
-- integrate with AgentGate
-- put an LLM in the critical path
-- provide sandboxing
-- act as DLP
-- orchestrate broad policy across many tools
-
-## Request Shape
+### `send_email`
 
 ```json
 {
@@ -53,12 +65,37 @@ It then:
 }
 ```
 
+### `form_submit`
+
+```json
+{
+  "tool": "form_submit",
+  "actor": "browser-agent",
+  "targetUrl": "https://example.com/signup",
+  "method": "POST",
+  "fields": [
+    { "name": "email", "hasValue": true },
+    { "name": "name", "hasValue": true }
+  ],
+  "purpose": "submit newsletter signup",
+  "approvalAsserted": {
+    "asserted": true,
+    "approver": "james",
+    "approvedAt": "2026-04-25T15:00:00Z"
+  }
+}
+```
+
+`targetUrl` must parse as a URL. `method` must be `POST`, `PUT`, or `PATCH`. Form `fields` contain field names and `hasValue` only; field values are intentionally excluded.
+
+`approvalAsserted` is optional at the schema level. When policy requires it, ActionProof checks only that the assertion is structurally present: `asserted` is `true`, `approver` is non-empty, and `approvedAt` is a valid ISO 8601 datetime. It does not verify approver identity, approval recency, signatures, tokens, or keys.
+
 ## Policy Shape
 
 ```json
 {
-  "allowedTools": ["send_email"],
-  "allowedActorIds": ["ops-bot", "support-agent-1"],
+  "allowedTools": ["send_email", "form_submit"],
+  "allowedActorIds": ["ops-bot", "support-agent-1", "browser-agent"],
   "allowedRecipientDomains": ["example.com", "vendor.test"],
   "blockedRecipients": ["ceo@example.com"],
   "allowAttachments": false,
@@ -66,13 +103,22 @@ It then:
   "maxSubjectLength": 120,
   "maxBodyChars": 500,
   "allowedPurposes": ["status_update", "customer_support"],
+  "formSubmit": {
+    "allowedDomains": ["example.com"],
+    "blockedDomains": ["bank.com", "amazon.com"],
+    "allowedMethods": ["POST", "PUT", "PATCH"],
+    "blockedFieldNames": ["password", "credit_card", "ssn", "api_key"],
+    "requireApprovalAssertion": true
+  },
   "defaultDecision": "deny"
 }
 ```
 
+`defaultDecision` remains fixed to `"deny"`.
+
 ## Deterministic Evaluation Order
 
-Rules run in this exact order:
+`send_email` rules run in this order:
 
 1. `allowedTools`
 2. `allowedActorIds`
@@ -83,6 +129,18 @@ Rules run in this exact order:
 7. `maxSubjectLength`
 8. `maxBodyChars`
 9. `allowedPurposes`
+
+`form_submit` rules run in this order:
+
+1. `FORM_SUBMIT_TOOL_ALLOWED`
+2. `FORM_SUBMIT_ACTOR_ALLOWED`
+3. `FORM_SUBMIT_URL_VALID`
+4. `FORM_SUBMIT_DOMAIN_NOT_BLOCKED`
+5. `FORM_SUBMIT_DOMAIN_ALLOWED`
+6. `FORM_SUBMIT_BLOCKED_FIELD_NAMES`
+7. `FORM_SUBMIT_METHOD_ALLOWED`
+8. `FORM_SUBMIT_APPROVAL_ASSERTED`
+9. `FORM_SUBMIT_ALLOW`
 
 If every check passes, the request is allowed. If any check fails, the first failing rule becomes the decisive rule. If a request is not explicitly covered by the allow conditions, `defaultDecision: "deny"` is what wins.
 
@@ -99,9 +157,9 @@ Run with explicit paths:
 
 ```bash
 node dist/cli.js \
-  --request fixtures/requests/allow-basic.request.json \
-  --policy fixtures/policies/baseline.policy.json \
-  --output ./allow-basic.decision.json
+  --request fixtures/requests/form_submit_allowed.request.json \
+  --policy fixtures/policies/form_submit.policy.json \
+  --output ./form-submit.decision.json
 ```
 
 If `--output` is omitted, ActionProof writes `./actionproof-decision.json`.
@@ -121,6 +179,10 @@ If `--output` is omitted, ActionProof writes `./actionproof-decision.json`.
 ## Fixtures
 
 Sample request and policy files live in `fixtures/`.
+
+## Decision Log
+
+See `DECISIONS.md`.
 
 ## License
 

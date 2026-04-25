@@ -1,0 +1,19 @@
+{
+  "allowedTools": ["send_email", "form_submit"],
+  "allowedActorIds": ["ops-bot", "support-agent-1", "browser-agent"],
+  "allowedRecipientDomains": ["example.com", "vendor.test"],
+  "blockedRecipients": ["ceo@example.com", "legal@vendor.test"],
+  "allowAttachments": false,
+  "maxRecipients": 3,
+  "maxSubjectLength": 120,
+  "maxBodyChars": 500,
+  "allowedPurposes": ["status_update", "customer_support"],
+  "formSubmit": {
+    "allowedDomains": ["example.com"],
+    "blockedDomains": ["bank.com", "amazon.com"],
+    "allowedMethods": ["POST"],
+    "blockedFieldNames": ["password", "credit_card", "ssn", "api_key"],
+    "requireApprovalAssertion": true
+  },
+  "defaultDecision": "deny"
+}

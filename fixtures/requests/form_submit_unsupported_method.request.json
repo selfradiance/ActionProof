@@ -1,0 +1,16 @@
+{
+  "tool": "form_submit",
+  "actor": "browser-agent",
+  "targetUrl": "https://example.com/signup",
+  "method": "PATCH",
+  "fields": [
+    { "name": "email", "hasValue": true },
+    { "name": "name", "hasValue": true }
+  ],
+  "purpose": "submit newsletter signup",
+  "approvalAsserted": {
+    "asserted": true,
+    "approver": "james",
+    "approvedAt": "2026-04-25T15:00:00Z"
+  }
+}

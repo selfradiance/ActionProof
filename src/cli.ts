@@ -6,7 +6,7 @@ import { ZodError } from "zod";
 import { evaluateRequest } from "./evaluator";
 import { policySchema, requestSchema } from "./schemas";
 
-const USAGE = `ActionProof v0.1.0
+const USAGE = `ActionProof v0.2.0
 
 Usage:
   actionproof --request <path> --policy <path> [--output <path>]
@@ -107,7 +107,7 @@ export async function run(argv: string[]): Promise<number> {
 
     process.stdout.write(
       [
-        "ActionProof v0.1.0",
+        "ActionProof v0.2.0",
         `Decision: ${artifact.decision.toUpperCase()}`,
         `Rule: ${artifact.matchedRule.code} (${artifact.matchedRule.field})`,
         `Reason: ${artifact.reason}`,
