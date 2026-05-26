@@ -53,4 +53,50 @@ describe("run", () => {
     expect(stdout).toContain("Decision: ALLOW");
     expect(stdout).toContain("PAY_INVOICE_ALLOW");
   });
+
+  it("rejects output path equal to request input path", async () => {
+    const stderrChunks: string[] = [];
+
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      stderrChunks.push(String(chunk));
+      return true;
+    });
+
+    const exitCode = await run([
+      "--request",
+      "fixtures/requests/pay_invoice_allowed.request.json",
+      "--policy",
+      "fixtures/policies/pay_invoice.policy.json",
+      "--output",
+      "fixtures/requests/pay_invoice_allowed.request.json"
+    ]);
+
+    expect(exitCode).toBe(2);
+    expect(stderrChunks.join("")).toContain(
+      "--output must not be the same path as --request"
+    );
+  });
+
+  it("rejects output path equal to policy input path", async () => {
+    const stderrChunks: string[] = [];
+
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      stderrChunks.push(String(chunk));
+      return true;
+    });
+
+    const exitCode = await run([
+      "--request",
+      "fixtures/requests/pay_invoice_allowed.request.json",
+      "--policy",
+      "fixtures/policies/pay_invoice.policy.json",
+      "--output",
+      "fixtures/policies/pay_invoice.policy.json"
+    ]);
+
+    expect(exitCode).toBe(2);
+    expect(stderrChunks.join("")).toContain(
+      "--output must not be the same path as --policy"
+    );
+  });
 });

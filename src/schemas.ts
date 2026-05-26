@@ -37,6 +37,14 @@ const currencySchema = z
   .regex(/^[A-Za-z]{3}$/)
   .transform((value) => value.toUpperCase());
 
+const positiveSafeIntegerSchema = z
+  .number()
+  .int()
+  .positive()
+  .refine((value) => Number.isSafeInteger(value), {
+    message: "Number must be a safe integer"
+  });
+
 export const approvalAssertionSchema = z
   .object({
     asserted: z.boolean(),
@@ -134,7 +142,7 @@ export const policySchema = z
         allowedVendors: z.array(vendorNameSchema).min(1),
         allowedCategories: z.array(spendCategorySchema).min(1),
         allowedCurrencies: z.array(currencySchema).min(1),
-        maxAmountCents: z.number().int().nonnegative(),
+        maxAmountCents: positiveSafeIntegerSchema,
         requireApproval: z.boolean()
       })
       .strict()

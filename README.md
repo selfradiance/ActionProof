@@ -116,6 +116,8 @@ Future tool classes require fresh scope review before they are added.
 
 `pay_invoice` is a local spend intent check only. It does not pay invoices, connect to payment rails, parse real invoices, verify invoice authenticity, or verify human identity. `approvalAsserted` is a structural boolean only; ActionProof checks whether it is `true` when policy requires approval, and does not verify identity, signatures, tokens, keys, or recency.
 
+`amount_cents` and `policy.payInvoice.maxAmountCents` must be positive safe integers.
+
 ## Policy Shape
 
 ```json
@@ -209,6 +211,8 @@ node dist/cli.js \
 ```
 
 If `--output` is omitted, ActionProof writes `./actionproof-decision.json`.
+
+The output path must not resolve to the same path as the request or policy input file.
 
 ## Exit Codes
 

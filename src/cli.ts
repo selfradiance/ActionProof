@@ -84,6 +84,16 @@ function parseArgs(argv: string[]): CliOptions {
   };
 }
 
+function assertOutputDoesNotOverwriteInput(options: CliOptions): void {
+  if (options.outputPath === options.requestPath) {
+    throw new CliUsageError("--output must not be the same path as --request.");
+  }
+
+  if (options.outputPath === options.policyPath) {
+    throw new CliUsageError("--output must not be the same path as --policy.");
+  }
+}
+
 async function readJsonFile(filePath: string): Promise<unknown> {
   const fileContents = await readFile(filePath, "utf8");
   return JSON.parse(fileContents);
@@ -92,6 +102,7 @@ async function readJsonFile(filePath: string): Promise<unknown> {
 export async function run(argv: string[]): Promise<number> {
   try {
     const options = parseArgs(argv);
+    assertOutputDoesNotOverwriteInput(options);
     const rawRequest = await readJsonFile(options.requestPath);
     const rawPolicy = await readJsonFile(options.policyPath);
     const request = requestSchema.parse(rawRequest);

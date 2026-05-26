@@ -746,14 +746,18 @@ function evaluatePayInvoiceRequest(
     )
   );
 
-  if (!Number.isInteger(request.amount_cents) || request.amount_cents <= 0) {
+  if (
+    !Number.isInteger(request.amount_cents) ||
+    !Number.isSafeInteger(request.amount_cents) ||
+    request.amount_cents <= 0
+  ) {
     return deny(
       request,
       evaluatedRules,
       "PAY_INVOICE_AMOUNT_POSITIVE_INTEGER",
       "request.amount_cents",
-      `amount_cents must be a positive integer, so policy.defaultDecision="deny" applies.`,
-      "positive integer",
+      `amount_cents must be a positive safe integer, so policy.defaultDecision="deny" applies.`,
+      "positive safe integer",
       request.amount_cents
     );
   }
@@ -763,8 +767,8 @@ function evaluatePayInvoiceRequest(
       "PAY_INVOICE_AMOUNT_POSITIVE_INTEGER",
       "request.amount_cents",
       "pass",
-      `amount_cents ${request.amount_cents} is a positive integer.`,
-      "positive integer",
+      `amount_cents ${request.amount_cents} is a positive safe integer.`,
+      "positive safe integer",
       request.amount_cents
     )
   );

@@ -223,6 +223,42 @@ describe("evaluateRequest", () => {
     ]);
   });
 
+  it("allows pay_invoice when amount_cents equals maxAmountCents", () => {
+    const maxAmountCents = payInvoicePolicy.payInvoice?.maxAmountCents ?? 0;
+    const request = requestSchema.parse({
+      ...readFixture<Record<string, unknown>>(
+        "fixtures/requests/pay_invoice_allowed.request.json"
+      ),
+      amount_cents: maxAmountCents
+    });
+    const result = evaluateRequest(request, payInvoicePolicy);
+
+    expect(result.decision).toBe("allow");
+    expect(result.matchedRule.code).toBe("PAY_INVOICE_ALLOW");
+  });
+
+  it("allows pay_invoice without approvalAsserted when requireApproval is false", () => {
+    const { approvalAsserted: _approvalAsserted, ...requestWithoutApproval } =
+      readFixture<Record<string, unknown>>(
+        "fixtures/requests/pay_invoice_allowed.request.json"
+      );
+    const rawPolicy = readFixture<Record<string, unknown>>(
+      "fixtures/policies/pay_invoice.policy.json"
+    );
+    const policy = policySchema.parse({
+      ...rawPolicy,
+      payInvoice: {
+        ...(rawPolicy.payInvoice as Record<string, unknown>),
+        requireApproval: false
+      }
+    });
+    const request = requestSchema.parse(requestWithoutApproval);
+    const result = evaluateRequest(request, policy);
+
+    expect(result.decision).toBe("allow");
+    expect(result.matchedRule.code).toBe("PAY_INVOICE_ALLOW");
+  });
+
   it("denies pay_invoice for an unapproved vendor", () => {
     const request = loadRequest(
       "fixtures/requests/pay_invoice_bad_vendor.request.json"
@@ -277,7 +313,55 @@ describe("evaluateRequest", () => {
     expect(result.matchedRule.code).toBe(
       "PAY_INVOICE_AMOUNT_POSITIVE_INTEGER"
     );
-    expect(result.reason).toContain("positive integer");
+    expect(result.reason).toContain("positive safe integer");
+  });
+
+  it("denies pay_invoice when amount_cents is fractional", () => {
+    const request = requestSchema.parse({
+      ...readFixture<Record<string, unknown>>(
+        "fixtures/requests/pay_invoice_allowed.request.json"
+      ),
+      amount_cents: 4800.5
+    });
+    const result = evaluateRequest(request, payInvoicePolicy);
+
+    expect(result.decision).toBe("deny");
+    expect(result.matchedRule.code).toBe(
+      "PAY_INVOICE_AMOUNT_POSITIVE_INTEGER"
+    );
+    expect(result.reason).toContain("positive safe integer");
+  });
+
+  it("denies pay_invoice when amount_cents is negative", () => {
+    const request = requestSchema.parse({
+      ...readFixture<Record<string, unknown>>(
+        "fixtures/requests/pay_invoice_allowed.request.json"
+      ),
+      amount_cents: -1
+    });
+    const result = evaluateRequest(request, payInvoicePolicy);
+
+    expect(result.decision).toBe("deny");
+    expect(result.matchedRule.code).toBe(
+      "PAY_INVOICE_AMOUNT_POSITIVE_INTEGER"
+    );
+    expect(result.reason).toContain("positive safe integer");
+  });
+
+  it("denies pay_invoice when amount_cents is not a safe integer", () => {
+    const request = requestSchema.parse({
+      ...readFixture<Record<string, unknown>>(
+        "fixtures/requests/pay_invoice_allowed.request.json"
+      ),
+      amount_cents: Number.MAX_SAFE_INTEGER + 1
+    });
+    const result = evaluateRequest(request, payInvoicePolicy);
+
+    expect(result.decision).toBe("deny");
+    expect(result.matchedRule.code).toBe(
+      "PAY_INVOICE_AMOUNT_POSITIVE_INTEGER"
+    );
+    expect(result.reason).toContain("positive safe integer");
   });
 
   it("denies pay_invoice when approval is missing and requireApproval is true", () => {
@@ -300,5 +384,49 @@ describe("evaluateRequest", () => {
     expect(result.decision).toBe("deny");
     expect(result.matchedRule.code).toBe("PAY_INVOICE_POLICY_PRESENT");
     expect(result.reason).toContain("policy.payInvoice must be configured");
+  });
+
+  it("rejects payInvoice policy when maxAmountCents is not a safe integer", () => {
+    const rawPolicy = readFixture<Record<string, unknown>>(
+      "fixtures/policies/pay_invoice.policy.json"
+    );
+    const result = policySchema.safeParse({
+      ...rawPolicy,
+      payInvoice: {
+        ...(rawPolicy.payInvoice as Record<string, unknown>),
+        maxAmountCents: Number.MAX_SAFE_INTEGER + 1
+      }
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects payInvoice policy with missing required fields", () => {
+    const rawPolicy = readFixture<Record<string, unknown>>(
+      "fixtures/policies/pay_invoice.policy.json"
+    );
+    const { maxAmountCents: _maxAmountCents, ...payInvoiceWithoutMax } =
+      rawPolicy.payInvoice as Record<string, unknown>;
+    const result = policySchema.safeParse({
+      ...rawPolicy,
+      payInvoice: payInvoiceWithoutMax
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects payInvoice policy with empty allowlists", () => {
+    const rawPolicy = readFixture<Record<string, unknown>>(
+      "fixtures/policies/pay_invoice.policy.json"
+    );
+    const result = policySchema.safeParse({
+      ...rawPolicy,
+      payInvoice: {
+        ...(rawPolicy.payInvoice as Record<string, unknown>),
+        allowedVendors: []
+      }
+    });
+
+    expect(result.success).toBe(false);
   });
 });
