@@ -1,7 +1,7 @@
 {
   "name": "actionproof",
-  "version": "0.2.0",
-  "description": "Narrow local CLI for deterministic pre-execution policy checks on send_email and form_submit requests.",
+  "version": "0.3.0",
+  "description": "Narrow local CLI for deterministic pre-execution policy checks on send_email, form_submit, and pay_invoice requests.",
   "private": true,
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -22,7 +22,8 @@
     "policy",
     "typescript",
     "send-email",
-    "form-submit"
+    "form-submit",
+    "pay-invoice"
   ],
   "author": "",
   "license": "MIT",

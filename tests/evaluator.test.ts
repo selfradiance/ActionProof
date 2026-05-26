@@ -26,6 +26,12 @@ describe("evaluateRequest", () => {
   const formSubmitPostOnlyPolicy = loadPolicy(
     "fixtures/policies/form_submit_post_only.policy.json"
   );
+  const payInvoicePolicy = loadPolicy(
+    "fixtures/policies/pay_invoice.policy.json"
+  );
+  const payInvoiceMissingPolicy = loadPolicy(
+    "fixtures/policies/pay_invoice_missing_policy.policy.json"
+  );
 
   it("allows a send_email request when every rule passes", () => {
     const request = loadRequest("fixtures/requests/allow-basic.request.json");
@@ -92,6 +98,22 @@ describe("evaluateRequest", () => {
     expect(result.decision).toBe("allow");
     expect(result.matchedRule.code).toBe("FORM_SUBMIT_ALLOW");
     expect(result.evaluatedRules).toHaveLength(9);
+  });
+
+  it("preserves existing send_email and form_submit allow behavior", () => {
+    const sendEmailRequest = loadRequest(
+      "fixtures/requests/allow-basic.request.json"
+    );
+    const formSubmitRequest = loadRequest(
+      "fixtures/requests/form_submit_allowed.request.json"
+    );
+
+    expect(evaluateRequest(sendEmailRequest, baselinePolicy).matchedRule.code).toBe(
+      "ALLOW_ALL_RULES_SATISFIED"
+    );
+    expect(evaluateRequest(formSubmitRequest, formSubmitPolicy).matchedRule.code).toBe(
+      "FORM_SUBMIT_ALLOW"
+    );
   });
 
   it("denies missing approval assertion", () => {
@@ -177,5 +199,106 @@ describe("evaluateRequest", () => {
     expect(result.evaluatedRules.map((rule) => rule.code)).not.toContain(
       "FORM_SUBMIT_BLOCKED_FIELD_NAMES"
     );
+  });
+
+  it("allows pay_invoice when vendor, category, currency, amount, and approval satisfy policy", () => {
+    const request = loadRequest(
+      "fixtures/requests/pay_invoice_allowed.request.json"
+    );
+    const result = evaluateRequest(request, payInvoicePolicy);
+
+    expect(result.decision).toBe("allow");
+    expect(result.matchedRule.code).toBe("PAY_INVOICE_ALLOW");
+    expect(result.evaluatedRules.map((rule) => rule.code)).toEqual([
+      "PAY_INVOICE_TOOL_ALLOWED",
+      "PAY_INVOICE_ACTOR_ALLOWED",
+      "PAY_INVOICE_POLICY_PRESENT",
+      "PAY_INVOICE_VENDOR_ALLOWED",
+      "PAY_INVOICE_CATEGORY_ALLOWED",
+      "PAY_INVOICE_CURRENCY_ALLOWED",
+      "PAY_INVOICE_AMOUNT_POSITIVE_INTEGER",
+      "PAY_INVOICE_AMOUNT_WITHIN_LIMIT",
+      "PAY_INVOICE_APPROVAL_ASSERTED",
+      "PAY_INVOICE_ALLOW"
+    ]);
+  });
+
+  it("denies pay_invoice for an unapproved vendor", () => {
+    const request = loadRequest(
+      "fixtures/requests/pay_invoice_bad_vendor.request.json"
+    );
+    const result = evaluateRequest(request, payInvoicePolicy);
+
+    expect(result.decision).toBe("deny");
+    expect(result.matchedRule.code).toBe("PAY_INVOICE_VENDOR_ALLOWED");
+    expect(result.reason).toContain("policy.payInvoice.allowedVendors");
+  });
+
+  it("denies pay_invoice for an unapproved category", () => {
+    const request = loadRequest(
+      "fixtures/requests/pay_invoice_bad_category.request.json"
+    );
+    const result = evaluateRequest(request, payInvoicePolicy);
+
+    expect(result.decision).toBe("deny");
+    expect(result.matchedRule.code).toBe("PAY_INVOICE_CATEGORY_ALLOWED");
+    expect(result.reason).toContain("policy.payInvoice.allowedCategories");
+  });
+
+  it("denies pay_invoice for an unapproved currency", () => {
+    const request = loadRequest(
+      "fixtures/requests/pay_invoice_bad_currency.request.json"
+    );
+    const result = evaluateRequest(request, payInvoicePolicy);
+
+    expect(result.decision).toBe("deny");
+    expect(result.matchedRule.code).toBe("PAY_INVOICE_CURRENCY_ALLOWED");
+    expect(result.reason).toContain("policy.payInvoice.allowedCurrencies");
+  });
+
+  it("denies pay_invoice when amount exceeds maxAmountCents", () => {
+    const request = loadRequest(
+      "fixtures/requests/pay_invoice_over_limit.request.json"
+    );
+    const result = evaluateRequest(request, payInvoicePolicy);
+
+    expect(result.decision).toBe("deny");
+    expect(result.matchedRule.code).toBe("PAY_INVOICE_AMOUNT_WITHIN_LIMIT");
+    expect(result.reason).toContain("policy.payInvoice.maxAmountCents");
+  });
+
+  it("denies pay_invoice when amount_cents is not a positive integer", () => {
+    const request = loadRequest(
+      "fixtures/requests/pay_invoice_zero_amount.request.json"
+    );
+    const result = evaluateRequest(request, payInvoicePolicy);
+
+    expect(result.decision).toBe("deny");
+    expect(result.matchedRule.code).toBe(
+      "PAY_INVOICE_AMOUNT_POSITIVE_INTEGER"
+    );
+    expect(result.reason).toContain("positive integer");
+  });
+
+  it("denies pay_invoice when approval is missing and requireApproval is true", () => {
+    const request = loadRequest(
+      "fixtures/requests/pay_invoice_missing_approval.request.json"
+    );
+    const result = evaluateRequest(request, payInvoicePolicy);
+
+    expect(result.decision).toBe("deny");
+    expect(result.matchedRule.code).toBe("PAY_INVOICE_APPROVAL_ASSERTED");
+    expect(result.reason).toContain("structural assertion only");
+  });
+
+  it("denies pay_invoice when policy.payInvoice is missing", () => {
+    const request = loadRequest(
+      "fixtures/requests/pay_invoice_allowed.request.json"
+    );
+    const result = evaluateRequest(request, payInvoiceMissingPolicy);
+
+    expect(result.decision).toBe("deny");
+    expect(result.matchedRule.code).toBe("PAY_INVOICE_POLICY_PRESENT");
+    expect(result.reason).toContain("policy.payInvoice must be configured");
   });
 });

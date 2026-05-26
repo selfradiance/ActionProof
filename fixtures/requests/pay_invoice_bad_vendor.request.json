@@ -1,0 +1,10 @@
+{
+  "tool": "pay_invoice",
+  "actor": "agent-123",
+  "vendor": "Unknown Vendor",
+  "amount_cents": 4800,
+  "currency": "USD",
+  "category": "software",
+  "invoice_id": "INV-1002",
+  "approvalAsserted": true
+}

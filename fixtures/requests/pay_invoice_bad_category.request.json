@@ -1,0 +1,10 @@
+{
+  "tool": "pay_invoice",
+  "actor": "agent-123",
+  "vendor": "Acme Cloud",
+  "amount_cents": 4800,
+  "currency": "USD",
+  "category": "travel",
+  "invoice_id": "INV-1003",
+  "approvalAsserted": true
+}

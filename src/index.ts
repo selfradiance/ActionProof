@@ -13,6 +13,8 @@ export type {
   ActionProofRequest,
   FormSubmitPolicy,
   FormSubmitRequest,
+  PayInvoicePolicy,
+  PayInvoiceRequest,
   SendEmailPolicy,
   SendEmailRequest
 } from "./schemas";

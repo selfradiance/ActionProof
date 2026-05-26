@@ -3,6 +3,7 @@ import {
   type ActionProofPolicy,
   type ActionProofRequest,
   type FormSubmitRequest,
+  type PayInvoiceRequest,
   type SendEmailRequest
 } from "./schemas";
 
@@ -13,6 +14,10 @@ export type RuleField =
   | "allRecipients"
   | "request.subject"
   | "request.body"
+  | "request.vendor"
+  | "request.category"
+  | "request.currency"
+  | "request.amount_cents"
   | "request.targetUrl"
   | "request.method"
   | "request.fields"
@@ -21,7 +26,13 @@ export type RuleField =
   | "formSubmit.blockedDomains"
   | "formSubmit.allowedMethods"
   | "formSubmit.blockedFieldNames"
-  | "formSubmit.requireApprovalAssertion";
+  | "formSubmit.requireApprovalAssertion"
+  | "payInvoice"
+  | "payInvoice.allowedVendors"
+  | "payInvoice.allowedCategories"
+  | "payInvoice.allowedCurrencies"
+  | "payInvoice.maxAmountCents"
+  | "payInvoice.requireApproval";
 export type RuleValue = boolean | number | string | string[] | null;
 
 export interface EvaluatedRule {
@@ -589,6 +600,244 @@ function evaluateFormSubmitRequest(
   };
 }
 
+function evaluatePayInvoiceRequest(
+  request: PayInvoiceRequest,
+  policy: ActionProofPolicy
+): DecisionArtifact {
+  const evaluatedRules: EvaluatedRule[] = [];
+
+  if (!policy.allowedTools.includes(request.tool)) {
+    return deny(
+      request,
+      evaluatedRules,
+      "PAY_INVOICE_TOOL_ALLOWED",
+      "allowedTools",
+      `Tool "${request.tool}" is not listed in policy.allowedTools, so policy.defaultDecision="deny" applies.`,
+      request.tool,
+      policy.allowedTools
+    );
+  }
+
+  evaluatedRules.push(
+    createRule(
+      "PAY_INVOICE_TOOL_ALLOWED",
+      "allowedTools",
+      "pass",
+      `Tool "${request.tool}" is explicitly allowed by policy.allowedTools.`,
+      request.tool,
+      policy.allowedTools
+    )
+  );
+
+  if (!policy.allowedActorIds.includes(request.actor)) {
+    return deny(
+      request,
+      evaluatedRules,
+      "PAY_INVOICE_ACTOR_ALLOWED",
+      "allowedActorIds",
+      `Actor "${request.actor}" is not listed in policy.allowedActorIds, so policy.defaultDecision="deny" applies.`,
+      request.actor,
+      policy.allowedActorIds
+    );
+  }
+
+  evaluatedRules.push(
+    createRule(
+      "PAY_INVOICE_ACTOR_ALLOWED",
+      "allowedActorIds",
+      "pass",
+      `Actor "${request.actor}" is explicitly allowed by policy.allowedActorIds.`,
+      request.actor,
+      policy.allowedActorIds
+    )
+  );
+
+  const payInvoicePolicy = policy.payInvoice;
+
+  if (!payInvoicePolicy) {
+    return deny(
+      request,
+      evaluatedRules,
+      "PAY_INVOICE_POLICY_PRESENT",
+      "payInvoice",
+      `policy.payInvoice must be configured for "${request.tool}", so policy.defaultDecision="deny" applies.`,
+      "payInvoice",
+      null
+    );
+  }
+
+  evaluatedRules.push(
+    createRule(
+      "PAY_INVOICE_POLICY_PRESENT",
+      "payInvoice",
+      "pass",
+      `policy.payInvoice is configured for "${request.tool}".`,
+      "payInvoice",
+      "payInvoice"
+    )
+  );
+
+  if (!payInvoicePolicy.allowedVendors.includes(request.vendor)) {
+    return deny(
+      request,
+      evaluatedRules,
+      "PAY_INVOICE_VENDOR_ALLOWED",
+      "payInvoice.allowedVendors",
+      `Vendor "${request.vendor}" is not listed in policy.payInvoice.allowedVendors, so policy.defaultDecision="deny" applies.`,
+      request.vendor,
+      payInvoicePolicy.allowedVendors
+    );
+  }
+
+  evaluatedRules.push(
+    createRule(
+      "PAY_INVOICE_VENDOR_ALLOWED",
+      "payInvoice.allowedVendors",
+      "pass",
+      `Vendor "${request.vendor}" is explicitly allowed by policy.payInvoice.allowedVendors.`,
+      request.vendor,
+      payInvoicePolicy.allowedVendors
+    )
+  );
+
+  if (!payInvoicePolicy.allowedCategories.includes(request.category)) {
+    return deny(
+      request,
+      evaluatedRules,
+      "PAY_INVOICE_CATEGORY_ALLOWED",
+      "payInvoice.allowedCategories",
+      `Category "${request.category}" is not listed in policy.payInvoice.allowedCategories, so policy.defaultDecision="deny" applies.`,
+      request.category,
+      payInvoicePolicy.allowedCategories
+    );
+  }
+
+  evaluatedRules.push(
+    createRule(
+      "PAY_INVOICE_CATEGORY_ALLOWED",
+      "payInvoice.allowedCategories",
+      "pass",
+      `Category "${request.category}" is explicitly allowed by policy.payInvoice.allowedCategories.`,
+      request.category,
+      payInvoicePolicy.allowedCategories
+    )
+  );
+
+  if (!payInvoicePolicy.allowedCurrencies.includes(request.currency)) {
+    return deny(
+      request,
+      evaluatedRules,
+      "PAY_INVOICE_CURRENCY_ALLOWED",
+      "payInvoice.allowedCurrencies",
+      `Currency "${request.currency}" is not listed in policy.payInvoice.allowedCurrencies, so policy.defaultDecision="deny" applies.`,
+      request.currency,
+      payInvoicePolicy.allowedCurrencies
+    );
+  }
+
+  evaluatedRules.push(
+    createRule(
+      "PAY_INVOICE_CURRENCY_ALLOWED",
+      "payInvoice.allowedCurrencies",
+      "pass",
+      `Currency "${request.currency}" is explicitly allowed by policy.payInvoice.allowedCurrencies.`,
+      request.currency,
+      payInvoicePolicy.allowedCurrencies
+    )
+  );
+
+  if (!Number.isInteger(request.amount_cents) || request.amount_cents <= 0) {
+    return deny(
+      request,
+      evaluatedRules,
+      "PAY_INVOICE_AMOUNT_POSITIVE_INTEGER",
+      "request.amount_cents",
+      `amount_cents must be a positive integer, so policy.defaultDecision="deny" applies.`,
+      "positive integer",
+      request.amount_cents
+    );
+  }
+
+  evaluatedRules.push(
+    createRule(
+      "PAY_INVOICE_AMOUNT_POSITIVE_INTEGER",
+      "request.amount_cents",
+      "pass",
+      `amount_cents ${request.amount_cents} is a positive integer.`,
+      "positive integer",
+      request.amount_cents
+    )
+  );
+
+  if (request.amount_cents > payInvoicePolicy.maxAmountCents) {
+    return deny(
+      request,
+      evaluatedRules,
+      "PAY_INVOICE_AMOUNT_WITHIN_LIMIT",
+      "payInvoice.maxAmountCents",
+      `amount_cents ${request.amount_cents} exceeds policy.payInvoice.maxAmountCents=${payInvoicePolicy.maxAmountCents}.`,
+      payInvoicePolicy.maxAmountCents,
+      request.amount_cents
+    );
+  }
+
+  evaluatedRules.push(
+    createRule(
+      "PAY_INVOICE_AMOUNT_WITHIN_LIMIT",
+      "payInvoice.maxAmountCents",
+      "pass",
+      `amount_cents ${request.amount_cents} is within policy.payInvoice.maxAmountCents=${payInvoicePolicy.maxAmountCents}.`,
+      payInvoicePolicy.maxAmountCents,
+      request.amount_cents
+    )
+  );
+
+  if (
+    payInvoicePolicy.requireApproval &&
+    request.approvalAsserted !== true
+  ) {
+    return deny(
+      request,
+      evaluatedRules,
+      "PAY_INVOICE_APPROVAL_ASSERTED",
+      "request.approvalAsserted",
+      `approvalAsserted must be true when policy.payInvoice.requireApproval=true. This is a structural assertion only; policy.defaultDecision="deny" applies.`,
+      true,
+      request.approvalAsserted ?? null
+    );
+  }
+
+  evaluatedRules.push(
+    createRule(
+      "PAY_INVOICE_APPROVAL_ASSERTED",
+      "payInvoice.requireApproval",
+      "pass",
+      payInvoicePolicy.requireApproval
+        ? "Required approval assertion is structurally present; identity, signatures, tokens, keys, and recency are not verified."
+        : "No approval assertion is required by policy.payInvoice.requireApproval.",
+      payInvoicePolicy.requireApproval,
+      request.approvalAsserted ?? null
+    )
+  );
+
+  const decisiveAllowRule = createRule(
+    "PAY_INVOICE_ALLOW",
+    "defaultDecision",
+    "pass",
+    'All pay_invoice policy checks passed, so the request is allowed instead of falling through to policy.defaultDecision="deny".',
+    policy.defaultDecision,
+    request.tool
+  );
+
+  return {
+    decision: "allow",
+    reason: decisiveAllowRule.message,
+    matchedRule: decisiveAllowRule,
+    evaluatedRules: [...evaluatedRules, decisiveAllowRule],
+    request
+  };
+}
+
 export function evaluateRequest(
   request: ActionProofRequest,
   policy: ActionProofPolicy
@@ -598,5 +847,7 @@ export function evaluateRequest(
       return evaluateSendEmailRequest(request, policy);
     case "form_submit":
       return evaluateFormSubmitRequest(request, policy);
+    case "pay_invoice":
+      return evaluatePayInvoiceRequest(request, policy);
   }
 }

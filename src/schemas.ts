@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const toolSchema = z.enum(["send_email", "form_submit"]);
+const toolSchema = z.enum(["send_email", "form_submit", "pay_invoice"]);
 const formSubmitMethodSchema = z.enum(["POST", "PUT", "PATCH"]);
 
 const emailAddressSchema = z
@@ -22,6 +22,20 @@ const fieldNameSchema = z
   .string()
   .min(1)
   .transform((value) => value.toLowerCase());
+
+const vendorNameSchema = z.string().trim().min(1);
+
+const spendCategorySchema = z
+  .string()
+  .trim()
+  .min(1)
+  .transform((value) => value.toLowerCase());
+
+const currencySchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z]{3}$/)
+  .transform((value) => value.toUpperCase());
 
 export const approvalAssertionSchema = z
   .object({
@@ -75,9 +89,23 @@ const formSubmitRequestSchema = z
   })
   .strict();
 
+const payInvoiceRequestSchema = z
+  .object({
+    tool: z.literal("pay_invoice"),
+    actor: z.string().min(1),
+    vendor: vendorNameSchema,
+    amount_cents: z.number().finite(),
+    currency: currencySchema,
+    category: spendCategorySchema,
+    invoice_id: z.string().trim().min(1),
+    approvalAsserted: z.boolean().optional()
+  })
+  .strict();
+
 export const requestSchema = z.discriminatedUnion("tool", [
   sendEmailRequestSchema,
-  formSubmitRequestSchema
+  formSubmitRequestSchema,
+  payInvoiceRequestSchema
 ]);
 
 export const policySchema = z
@@ -101,13 +129,25 @@ export const policySchema = z
       })
       .strict()
       .optional(),
+    payInvoice: z
+      .object({
+        allowedVendors: z.array(vendorNameSchema).min(1),
+        allowedCategories: z.array(spendCategorySchema).min(1),
+        allowedCurrencies: z.array(currencySchema).min(1),
+        maxAmountCents: z.number().int().nonnegative(),
+        requireApproval: z.boolean()
+      })
+      .strict()
+      .optional(),
     defaultDecision: z.literal("deny")
   })
   .strict();
 
 export type SendEmailRequest = z.infer<typeof sendEmailRequestSchema>;
 export type FormSubmitRequest = z.infer<typeof formSubmitRequestSchema>;
+export type PayInvoiceRequest = z.infer<typeof payInvoiceRequestSchema>;
 export type ActionProofRequest = z.infer<typeof requestSchema>;
 export type ActionProofPolicy = z.infer<typeof policySchema>;
 export type SendEmailPolicy = ActionProofPolicy;
 export type FormSubmitPolicy = NonNullable<ActionProofPolicy["formSubmit"]>;
+export type PayInvoicePolicy = NonNullable<ActionProofPolicy["payInvoice"]>;
